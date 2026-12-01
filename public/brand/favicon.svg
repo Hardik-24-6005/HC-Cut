@@ -1,0 +1,14 @@
+<svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HC-Cut">
+<defs>
+  <linearGradient id="fg" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#4C6FFA"/><stop offset="1" stop-color="#22D3EE"/>
+  </linearGradient>
+  <mask id="fm" maskUnits="userSpaceOnUse" x="0" y="0" width="220" height="220">
+    <rect width="220" height="220" fill="#fff"/>
+    <path d="M40 150 L196 72" stroke="#000" stroke-width="14" stroke-linecap="round"/>
+  </mask>
+</defs>
+<rect width="220" height="220" rx="58" fill="url(#fg)"/>
+<path d="M82 56 Q70 49 70 63 V157 Q70 171 82 164 L166 117 Q178 110 166 103 Z" fill="#fff" mask="url(#fm)"/>
+<circle cx="174" cy="52" r="11" fill="#fff" fill-opacity=".9"/>
+</svg>

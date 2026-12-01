@@ -1,0 +1,65 @@
+# Working on HC-Cut
+
+A short map for contributors and AI coding assistants.
+
+## Installing or updating HC-Cut for someone
+
+**Before installing, ask the person where to put it**, and suggest a short, permanent folder: `C:\hccut` on
+Windows, `~/hccut` on a Mac or Linux. Do not just clone into the folder you happen to be running in: AI assistants
+often run in a temporary, scratch or session workspace, which gets deleted, and whose path is long enough that
+Windows cannot load the speech library (Windows can't open files whose full path is over 260 characters; the error
+is "DLL load failed ... The filename or extension is too long"). Tell the person where you put it.
+
+**When updating**, look at where HC-Cut is first. If its folder path is long (roughly over 100 characters) or inside
+a temporary or assistant workspace, ask the person whether to move it to `C:\hccut` (or `~/hccut`) as part of the
+update. Moving is safe when done like this: clone the latest version into the new folder, copy over `.env`,
+`storage.json` and the `data` folder if there is one (the videos and clips; `storage.json` may point to a data folder
+elsewhere, which then stays where it is), install the requirements, start it from the new folder, check the clips
+are there, and only then offer to delete the old folder. Never delete anything without asking.
+
+## Run and test
+
+- Run: `python -m hccut.app` (settings from `.env`; see `.env.example`). Needs Python 3.10+ and `ffmpeg`.
+- The speech model (about 480 MB) downloads by itself on first start; `python -m hccut.model_fetch` gets it ahead of time.
+- Tests: `python tests/run.py`. It starts a throwaway copy on a spare port with an empty data folder. Run it
+  before and after any change to `hccut/`. No keys needed.
+- To try a risky change by hand without touching real data:
+  `HCCUT_DATA=<temp folder> HCCUT_PORT=8766 python -m hccut.app`.
+
+## Where things are
+
+| File | What it does |
+|---|---|
+| `hccut/app.py` | Every web route, and the gate that runs before each request (who is asking, limits, headers) |
+| `hccut/config.py` | Every setting, read from environment variables |
+| `hccut/llm.py` | The only code that talks to an AI service, and the AI settings saved from the dashboard (`ai.json` in the data folder) |
+| `hccut/picker.py` | The prompts: finding clips, live judging, hooks and titles, caption fixes |
+| `hccut/tokenlog.py` | The record of AI calls and tokens shown on the AI usage page |
+| `hccut/pipeline.py` | The video pipeline and the fair queue |
+| `hccut/livecut.py` | Live recording and clipping |
+| `hccut/speech.py`, `hccut/speech_worker.py` | Speech to text, here or on a second machine |
+| `hccut/cutter.py` | Cutting, layouts and captions (ffmpeg and Pillow) |
+| `hccut/ingest.py` | Downloading (yt-dlp), probing, audio |
+| `hccut/auth.py`, `hccut/purge.py`, `hccut/admin.py` | Sign-in, deleting things, the admin dashboard |
+| `hccut/db.py` | Database tables (SQLAlchemy core; SQLite or PostgreSQL) |
+| `public/index.html` | The whole signed-in app, one file, no build step |
+| `youtube_uploader/` | Automated dual-tab YouTube uploader (Playwright + HC-Cut selection) |
+
+## Rules worth knowing
+
+- **Sign-in is off by default** (`config.ACCOUNTS`): every request then belongs to one built-in owner
+  (`auth.local_user()`). With `HCCUT_ACCOUNTS=1` it is a normal multi-user site. Both paths are tested.
+- **Who is asking** always comes from the session (`ctx.uid()`), never from the request body. Background threads
+  set it themselves with `ctx.as_user(...)`.
+- **Anything that changes what a user sees must call `ctx.bump()`**. The page polls `/api/sync`, which answers
+  from memory when that user's counter has not moved.
+- **Text from videos is untrusted**: it goes into prompts through `picker._safe` and out through `picker._text`.
+- **Adding an AI provider**: add a row to `PROVIDERS` in `hccut/llm.py`. If it speaks the OpenAI chat format that
+  is all; otherwise add one function that returns `(parsed JSON, tokens in, tokens out)`.
+- **Clips are rendered in a short temporary folder** and moved into place (`cutter.render_clip`): ffmpeg's caption
+  step cannot open paths longer than 260 characters on Windows.
+- **Secrets** are read from the environment or from files named by `*_FILE` settings. Never write a key, a real
+  address or a personal path into a tracked file.
+- **Pages** are plain HTML, CSS and JavaScript. Keep the existing palette, no shadows, and hover states that
+  change colour only.
+- Comments and messages are written in plain language for people who do not program. Keep that tone.
